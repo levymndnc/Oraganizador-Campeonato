@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Torneio Todos Contra Todos</title>
+<style>
+  :root{
+    --navy: #0b1530;
+    --navy-2: #101c40;
+    --gold: #e8b93e;
+    --gold-2: #f5d675;
+    --grass: #1c6b3a;
+    --grass-2: #144f2b;
+    --white: #f5f6f8;
+    --line: rgba(255,255,255,0.12);
+    --azul: #2050c7;
+    --amarelo: #e8b93e;
+    --verde: #1e8a4c;
+    --branco: #e9ecf2;
+    --vermelho: #d0342c;
+    --ink: #12182b;
+    --muted: #93a0c2;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #16224a 0%, var(--navy) 55%, #060b1a 100%);
+    color: var(--white);
+    min-height:100vh;
+    padding-bottom: 60px;
+  }
+  .header{
+    text-align:center;
+    padding: 34px 20px 26px;
+    position:relative;
+    overflow:hidden;
+  }
+  .header::before{
+    content:"";
+    position:absolute; inset:0;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(232,185,62,0.10), transparent 40%),
+      radial-gradient(circle at 85% 10%, rgba(232,185,62,0.08), transparent 35%);
+    pointer-events:none;
+  }
+  .stars{ letter-spacing:8px; color:var(--gold); font-size:14px; margin-bottom:8px;}
+  h1{
+    font-family: 'Impact', 'Arial Narrow', sans-serif;
+    font-size: clamp(34px, 7vw, 56px);
+    margin:0;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    background: linear-gradient(180deg, #ffffff, #c9d3ec);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    text-shadow: 0 4px 18px rgba(0,0,0,0.4);
+  }
+  h1 span{
+    display:block;
+    font-size: clamp(16px, 3.4vw, 22px);
+    color: var(--gold);
+    -webkit-text-fill-color: var(--gold);
+    letter-spacing:5px;
+    margin-top:6px;
+  }
+  .subtitle{
+    margin-top:16px; color:var(--muted); font-size:14px; letter-spacing:1px;
+  }
+
+  .container{
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 18px;
+  }
+
+  .teams-strip{
+    display:flex; justify-content:center; gap:14px; flex-wrap:wrap;
+    margin: 26px 0 10px;
+  }
+  .team-chip{
+    display:flex; align-items:center; gap:8px;
+    background: rgba(255,255,255,0.05);
+    border:1px solid var(--line);
+    padding:8px 14px; border-radius: 999px;
+    font-size:13px; font-weight:600; letter-spacing:0.5px;
+  }
+  .dot{width:12px;height:12px;border-radius:50%; flex-shrink:0; box-shadow: 0 0 0 2px rgba(255,255,255,0.15) inset;}
+
+  .tabs{
+    display:flex; gap:6px; justify-content:center; flex-wrap:wrap;
+    margin: 28px 0 22px;
+  }
+  .tab-btn{
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight:700;
+    letter-spacing:0.5px;
+    cursor:pointer;
+    transition: all 0.15s ease;
+    text-transform:uppercase;
+  }
+  .tab-btn:hover{ color:var(--white); border-color: rgba(255,255,255,0.3); }
+  .tab-btn.active{
+    background: linear-gradient(180deg, var(--gold-2), var(--gold));
+    color: var(--ink);
+    border-color: transparent;
+  }
+
+  .panel{ display:none; animation: fade 0.25s ease; }
+  .panel.active{ display:block; }
+  @keyframes fade{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;} }
+
+  .section-title{
+    text-align:center;
+    color: var(--gold);
+    text-transform:uppercase;
+    letter-spacing:3px;
+    font-size: 15px;
+    font-weight:800;
+    margin: 6px 0 20px;
+    display:flex; align-items:center; gap:14px; justify-content:center;
+  }
+  .section-title::before, .section-title::after{
+    content:""; flex:1; max-width:120px; height:1px; background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+
+  .round-block{
+    background: rgba(255,255,255,0.035);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px 18px 22px;
+    margin-bottom: 18px;
+  }
+  .round-head{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .round-tag{
+    background: var(--navy-2);
+    border:1px solid var(--gold);
+    color: var(--gold);
+    padding:5px 14px;
+    border-radius:8px;
+    font-weight:800;
+    font-size:13px;
+    letter-spacing:1px;
+  }
+  .folga-tag{ font-size:12px; color: var(--muted); font-style:italic; }
+
+  .match-wrap{
+    background: rgba(255,255,255,0.03);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding: 12px 14px;
+    margin-bottom:10px;
+  }
+  .match-wrap:last-child{margin-bottom:0;}
+  .match-wrap.decided{ border-color: rgba(232,185,62,0.35); }
+  .match{
+    display:grid;
+    grid-template-columns: 1fr auto auto auto 1fr;
+    align-items:center;
+    gap:10px;
+  }
+  .team-side{ display:flex; align-items:center; gap:10px; font-weight:700; font-size:14px; }
+  .team-side.right{ justify-content:flex-end; text-align:right; flex-direction:row-reverse; }
+  .jersey{
+    width:26px;height:26px;border-radius:6px;
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.18) inset;
+    flex-shrink:0;
+  }
+  .score-input{
+    width:44px; height:40px;
+    background: var(--navy-2);
+    border: 1.5px solid rgba(255,255,255,0.18);
+    border-radius:8px;
+    color:var(--white);
+    text-align:center;
+    font-size:16px;
+    font-weight:800;
+    -moz-appearance:textfield;
+  }
+  .score-input:focus{ outline:none; border-color: var(--gold); }
+  .score-input::-webkit-outer-spin-button, .score-input::-webkit-inner-spin-button{
+    -webkit-appearance:none; margin:0;
+  }
+  .versus{ color:var(--muted); font-weight:800; font-size:13px; padding:0 2px; }
+
+  .scorers-row{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+  }
+  .scorers-col{ display:flex; flex-direction:column; gap:6px; }
+  .scorers-col.right{ align-items:flex-end; }
+  .scorers-label{
+    font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.8px;
+    display:flex; align-items:center; gap:6px; margin-bottom:2px;
+  }
+  .scorers-col.right .scorers-label{ flex-direction:row-reverse; }
+  .goal-row{ display:flex; align-items:center; gap:6px; width:100%; max-width:220px; }
+  .scorers-col.right .goal-row{ flex-direction:row-reverse; }
+  .goal-icon{ font-size:12px; flex-shrink:0; opacity:0.8; }
+  .scorer-input{
+    flex:1;
+    min-width:0;
+    background: var(--navy-2);
+    border: 1.5px solid rgba(255,255,255,0.14);
+    border-radius:7px;
+    color: var(--white);
+    font-size:12.5px;
+    padding: 6px 9px;
+  }
+  .scorer-input:focus{ outline:none; border-color: var(--gold); }
+  .scorer-input::placeholder{ color: rgba(255,255,255,0.3); }
+
+  table.standings{
+    width:100%;
+    border-collapse: collapse;
+    font-size:13px;
+    background: rgba(255,255,255,0.03);
+    border-radius:14px;
+    overflow:hidden;
+    border: 1px solid var(--line);
+  }
+  table.standings th, table.standings td{
+    padding: 11px 8px;
+    text-align:center;
+    border-bottom: 1px solid var(--line);
+  }
+  table.standings th{
+    background: var(--navy-2);
+    color: var(--gold);
+    text-transform:uppercase;
+    font-size:11px;
+    letter-spacing:0.5px;
+  }
+  table.standings td.team-cell{
+    text-align:left;
+    font-weight:700;
+    display:flex; align-items:center; gap:8px;
+  }
+  table.standings tr:last-child td{ border-bottom:none; }
+  .pos-badge{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:22px;height:22px;border-radius:50%;
+    font-size:11px; font-weight:800;
+    background: rgba(255,255,255,0.08);
+  }
+  .pos-badge.top4{ background: var(--gold); color: var(--ink); }
+  .legend{
+    font-size:11px; color:var(--muted); text-align:center; margin-top:12px; line-height:1.6;
+  }
+
+  .empty-state{
+    text-align:center; color:var(--muted); font-size:13px; padding: 40px 20px;
+    border: 1px dashed var(--line); border-radius:14px;
+  }
+
+  .bracket-stage{ margin-bottom: 30px; }
+  .stage-label{
+    text-align:center; color:var(--gold); font-weight:800; letter-spacing:2px;
+    font-size:13px; margin-bottom:16px; text-transform:uppercase;
+  }
+  .bracket-row{
+    display:flex; justify-content:center; gap:24px; flex-wrap:wrap;
+    margin-bottom: 18px;
+  }
+  .bracket-match{
+    background: rgba(255,255,255,0.04);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:14px;
+    width: 270px;
+  }
+  .bracket-slot{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:8px; padding:8px 4px;
+  }
+  .bracket-slot .name{ font-weight:700; font-size:13px; display:flex; align-items:center; gap:8px; }
+  .bracket-slot input{
+    width:38px; height:34px; text-align:center; font-weight:800;
+    background: var(--navy-2); border:1.5px solid rgba(255,255,255,0.18); border-radius:7px; color:var(--white);
+  }
+  .bracket-slot input:focus{ outline:none; border-color:var(--gold);}
+  .bracket-divider{ height:1px; background:var(--line); margin: 2px 0; }
+  .placeholder-name{ color: var(--muted); font-style:italic; font-size:12px;}
+  .champion-banner{
+    text-align:center; margin-top: 26px;
+    padding: 22px;
+    border-radius:16px;
+    background: linear-gradient(135deg, rgba(232,185,62,0.12), rgba(232,185,62,0.02));
+    border: 1px solid rgba(232,185,62,0.4);
+  }
+  .champion-banner .trophy{ font-size:32px; }
+  .champion-banner .name{
+    font-size:26px; font-weight:900; color:var(--gold); text-transform:uppercase; letter-spacing:2px; margin-top:6px;
+  }
+  .champion-banner .waiting{ color:var(--muted); font-size:14px; }
+
+  .field-strip{
+    height:14px; margin: 30px 0 6px; border-radius:8px;
+    background: repeating-linear-gradient(90deg, var(--grass), var(--grass) 40px, var(--grass-2) 40px, var(--grass-2) 80px);
+    opacity:0.85;
+  }
+  .reset-wrap{ text-align:center; margin-top:26px; }
+  .reset-btn{
+    background:transparent; border:1px solid rgba(208,52,44,0.5); color:#e57870;
+    padding:9px 18px; border-radius:9px; font-size:12px; cursor:pointer; letter-spacing:0.5px;
+  }
+  .reset-btn:hover{ background: rgba(208,52,44,0.12); }
+  .save-indicator{
+    text-align:center; font-size:11px; color: var(--muted); height:16px; margin-top:8px; transition:opacity 0.3s;
+  }
+
+  @media (max-width:560px){
+    .match{ grid-template-columns: 1fr auto 1fr; row-gap:8px; }
+    .versus{ display:none; }
+    .team-side{ font-size:12px; }
+    .team-side.right{ flex-direction:row-reverse; }
+    .match .score-input:nth-of-type(1){ order:2; }
+    .scorers-row{ grid-template-columns: 1fr; gap:14px; }
+    .scorers-col.right{ align-items:flex-start; }
+    .scorers-col.right .scorers-label{ flex-direction:row; }
+    .scorers-col.right .goal-row{ flex-direction:row; }
+    .bracket-match{ width: 100%; max-width:300px; }
+    table.standings{ font-size:11px; }
+    table.standings th, table.standings td{ padding:8px 4px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="stars">★ ★ ★ ★ ★</div>
+  <h1>Torneio<span>Todos Contra Todos</span></h1>
+  <div class="subtitle">5 EQUIPES · PONTOS CORRIDOS · FAIR PLAY, RESPEITO E ESPORTE</div>
+</div>
+
+<div class="container">
+
+  <div class="teams-strip" id="teamsStrip"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="jogos">Jogos</button>
+    <button class="tab-btn" data-tab="classificacao">Classificação</button>
+    <button class="tab-btn" data-tab="artilharia">Artilharia</button>
+    <button class="tab-btn" data-tab="final">Fase Final</button>
+  </div>
+
+  <div class="panel active" id="panel-jogos">
+    <div class="section-title">Fase Classificatória</div>
+    <div id="roundsWrap"></div>
+  </div>
+
+  <div class="panel" id="panel-classificacao">
+    <div class="section-title">Classificação</div>
+    <table class="standings" id="standingsTable"></table>
+    <div class="legend">J: Jogos &nbsp;|&nbsp; V: Vitórias &nbsp;|&nbsp; E: Empates &nbsp;|&nbsp; D: Derrotas &nbsp;|&nbsp; GP: Gols Pró &nbsp;|&nbsp; GC: Gols Contra &nbsp;|&nbsp; SG: Saldo de Gols &nbsp;|&nbsp; P: Pontos</div>
+    <div class="field-strip"></div>
+  </div>
+
+  <div class="panel" id="panel-artilharia">
+    <div class="section-title">Artilharia do Torneio</div>
+    <div id="artilhariaWrap"></div>
+  </div>
+
+  <div class="panel" id="panel-final">
+    <div class="section-title">Fase Final</div>
+    <div class="bracket-stage">
+      <div class="stage-label">Semifinais</div>
+      <div class="bracket-row" id="semisWrap"></div>
+    </div>
+    <div class="bracket-stage">
+      <div class="stage-label">Final</div>
+      <div class="bracket-row" id="finalWrap"></div>
+    </div>
+    <div id="championBanner"></div>
+  </div>
+
+  <div class="save-indicator" id="saveIndicator"></div>
+  <div class="reset-wrap">
+    <button class="reset-btn" id="resetBtn">Zerar todos os placares</button>
+  </div>
+</div>
+
+<script>
+const TEAMS = {
+  azul:     { name:'Azul',     color:'#2050c7' },
+  amarelo:  { name:'Amarelo',  color:'#e8b93e' },
+  verde:    { name:'Verde',    color:'#1e8a4c' },
+  branco:   { name:'Branco',   color:'#e9ecf2' },
+  vermelho: { name:'Vermelho', color:'#d0342c' },
+};
+
+const ROUNDS = [
+  { n:1, folga:'branco',   matches:[['azul','verde'], ['amarelo','vermelho']] },
+  { n:2, folga:'amarelo',  matches:[['branco','verde'], ['azul','vermelho']] },
+  { n:3, folga:'azul',     matches:[['amarelo','branco'], ['verde','vermelho']] },
+  { n:4, folga:'vermelho', matches:[['azul','branco'], ['amarelo','verde']] },
+  { n:5, folga:'verde',    matches:[['azul','amarelo'], ['branco','vermelho']] },
+];
+
+let scores = {};          // key: "r{n}-m{i}" -> {a: number|null, b: number|null}
+let scorers = {};         // key: "r{n}-m{i}" -> {a: [names], b: [names]}
+let semis = { sf1: {a:null,b:null}, sf2: {a:null,b:null} };
+let finalScore = { a:null, b:null };
+let bracketScorers = { sf1:{a:[],b:[]}, sf2:{a:[],b:[]}, final:{a:[],b:[]} };
+
+const STORAGE_KEY = 'torneio-todos-contra-todos-v1';
+
+function jerseySpan(teamKey){
+  const t = TEAMS[teamKey];
+  return `<span class="jersey" style="background:${t.color}"></span>`;
+}
+
+function renderTeamsStrip(){
+  const el = document.getElementById('teamsStrip');
+  el.innerHTML = Object.entries(TEAMS).map(([key,t]) =>
+    `<div class="team-chip"><span class="dot" style="background:${t.color}"></span>${t.name.toUpperCase()}</div>`
+  ).join('');
+}
+
+function matchKey(r, i){ return `r${r}-m${i}`; }
+
+function resizeArray(arr, newLen){
+  arr = arr ? arr.slice(0, newLen) : [];
+  while(arr.length < newLen) arr.push('');
+  return arr;
+}
+
+function scorersHtml(key, side, count, names, rightAlign){
+  if(!count || count <= 0) return '';
+  const rows = [];
+  for(let idx=0; idx<count; idx++){
+    rows.push(`
+      <div class="goal-row">
+        <span class="goal-icon">⚽</span>
+        <input class="scorer-input" type="text" data-scorer-key="${key}" data-side="${side}" data-index="${idx}" value="${(names[idx]||'').replace(/"/g,'&quot;')}" placeholder="Gol ${idx+1}">
+      </div>`);
+  }
+  return `
+    <div class="scorers-col ${rightAlign?'right':''}">
+      <div class="scorers-label">Gols</div>
+      ${rows.join('')}
+    </div>`;
+}
+
+function renderRounds(){
+  const wrap = document.getElementById('roundsWrap');
+  wrap.innerHTML = ROUNDS.map(round => {
+    const matchesHtml = round.matches.map((pair, i) => {
+      const key = matchKey(round.n, i);
+      const sc = scores[key] || { a:'', b:'' };
+      const hasA = sc.a !== '' && sc.a !== undefined && sc.a !== null;
+      const hasB = sc.b !== '' && sc.b !== undefined && sc.b !== null;
+      const decided = hasA && hasB;
+      const sco = scorers[key] || { a:[], b:[] };
+      const scorersRow = decided && (sc.a > 0 || sc.b > 0)
+        ? `<div class="scorers-row">
+             ${scorersHtml(key, 'a', sc.a, sco.a, false)}
+             ${scorersHtml(key, 'b', sc.b, sco.b, true)}
+           </div>`
+        : '';
+      return `
+      <div class="match-wrap ${decided?'decided':''}">
+        <div class="match" data-key="${key}" data-a="${pair[0]}" data-b="${pair[1]}">
+          <div class="team-side">${jerseySpan(pair[0])}${TEAMS[pair[0]].name.toUpperCase()}</div>
+          <input class="score-input" type="number" min="0" data-side="a" data-key="${key}" value="${sc.a ?? ''}" placeholder="-">
+          <span class="versus">X</span>
+          <input class="score-input" type="number" min="0" data-side="b" data-key="${key}" value="${sc.b ?? ''}" placeholder="-">
+          <div class="team-side right">${jerseySpan(pair[1])}${TEAMS[pair[1]].name.toUpperCase()}</div>
+        </div>
+        ${scorersRow}
+      </div>`;
+    }).join('');
+
+    return `
+    <div class="round-block">
+      <div class="round-head">
+        <span class="round-tag">${round.n}ª RODADA</span>
+        <span class="folga-tag">Folga: ${TEAMS[round.folga].name}</span>
+      </div>
+      ${matchesHtml}
+    </div>`;
+  }).join('');
+
+  wrap.querySelectorAll('.score-input').forEach(inp => {
+    inp.addEventListener('input', onScoreInput);
+  });
+  wrap.querySelectorAll('.scorer-input').forEach(inp => {
+    inp.addEventListener('input', onScorerInput);
+  });
+}
+
+function onScoreInput(e){
+  const key = e.target.dataset.key;
+  const side = e.target.dataset.side;
+  const val = e.target.value === '' ? null : Math.max(0, parseInt(e.target.value) || 0);
+  if(!scores[key]) scores[key] = { a:null, b:null };
+  scores[key][side] = val;
+
+  if(!scorers[key]) scorers[key] = { a:[], b:[] };
+  scorers[key][side] = resizeArray(scorers[key][side], val || 0);
+
+  save();
+  renderRounds();
+  renderStandings();
+  renderArtilharia();
+  renderBracket();
+}
+
+function onScorerInput(e){
+  const key = e.target.dataset.scorerKey;
+  const side = e.target.dataset.side;
+  const idx = parseInt(e.target.dataset.index);
+  if(!scorers[key]) scorers[key] = { a:[], b:[] };
+  if(!scorers[key][side]) scorers[key][side] = [];
+  scorers[key][side][idx] = e.target.value;
+  save();
+  renderArtilharia();
+}
+
+function computeStandings(){
+  const table = {};
+  Object.keys(TEAMS).forEach(k => {
+    table[k] = { key:k, J:0, V:0, E:0, D:0, GP:0, GC:0, SG:0, P:0 };
+  });
+
+  ROUNDS.forEach(round => {
+    round.matches.forEach((pair, i) => {
+      const key = matchKey(round.n, i);
+      const sc = scores[key];
+      if(!sc || sc.a === null || sc.a === undefined || sc.b === null || sc.b === undefined) return;
+      const [a, b] = pair;
+      const ga = sc.a, gb = sc.b;
+      table[a].J++; table[b].J++;
+      table[a].GP += ga; table[a].GC += gb;
+      table[b].GP += gb; table[b].GC += ga;
+      if(ga > gb){ table[a].V++; table[a].P += 3; table[b].D++; }
+      else if(ga < gb){ table[b].V++; table[b].P += 3; table[a].D++; }
+      else{ table[a].E++; table[b].E++; table[a].P += 1; table[b].P += 1; }
+    });
+  });
+
+  Object.values(table).forEach(t => t.SG = t.GP - t.GC);
+
+  return Object.values(table).sort((x,y) => {
+    if(y.P !== x.P) return y.P - x.P;
+    if(y.SG !== x.SG) return y.SG - x.SG;
+    if(y.GP !== x.GP) return y.GP - x.GP;
+    return TEAMS[x.key].name.localeCompare(TEAMS[y.key].name);
+  });
+}
+
+function allRoundsComplete(){
+  let count = 0;
+  ROUNDS.forEach(round => {
+    round.matches.forEach((pair,i) => {
+      const sc = scores[matchKey(round.n,i)];
+      if(sc && sc.a !== null && sc.a !== undefined && sc.b !== null && sc.b !== undefined) count++;
+    });
+  });
+  return count === 10;
+}
+
+function winnerOf(keyA, keyB, sc){
+  if(sc.a === null || sc.a === undefined || sc.b === null || sc.b === undefined) return null;
+  if(sc.a === sc.b) return 'draw';
+  return sc.a > sc.b ? keyA : keyB;
+}
+
+function renderStandings(){
+  const standings = computeStandings();
+  const rows = standings.map((t, idx) => {
+    const pos = idx+1;
+    const badgeClass = pos <= 4 ? 'top4' : '';
+    return `
+    <tr>
+      <td><span class="pos-badge ${badgeClass}">${pos}º</span></td>
+      <td class="team-cell">${jerseySpan(t.key)}${TEAMS[t.key].name.toUpperCase()}</td>
+      <td>${t.J}</td><td>${t.V}</td><td>${t.E}</td><td>${t.D}</td>
+      <td>${t.GP}</td><td>${t.GC}</td><td>${t.SG}</td><td><strong>${t.P}</strong></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('standingsTable').innerHTML = `
+    <tr><th>Pos.</th><th>Equipe</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th><th>P</th></tr>
+    ${rows}`;
+}
+
+function collectArtilheiros(){
+  const tally = {};
+  function addGoal(name, teamKey){
+    name = (name || '').trim();
+    if(!name) return;
+    const id = name.toLowerCase() + '|' + teamKey;
+    if(!tally[id]) tally[id] = { name, team: teamKey, goals: 0 };
+    tally[id].goals++;
+  }
+
+  ROUNDS.forEach(round => {
+    round.matches.forEach((pair, i) => {
+      const key = matchKey(round.n, i);
+      const sco = scorers[key];
+      if(!sco) return;
+      (sco.a || []).forEach(n => addGoal(n, pair[0]));
+      (sco.b || []).forEach(n => addGoal(n, pair[1]));
+    });
+  });
+
+  if(allRoundsComplete()){
+    const standings = computeStandings();
+    const [t1, t2, t3, t4] = standings;
+    const sf1w = winnerOf(t1.key, t4.key, semis.sf1);
+    const sf2w = winnerOf(t2.key, t3.key, semis.sf2);
+
+    const sf1sc = bracketScorers.sf1;
+    if(sf1sc){ (sf1sc.a||[]).forEach(n => addGoal(n, t1.key)); (sf1sc.b||[]).forEach(n => addGoal(n, t4.key)); }
+    const sf2sc = bracketScorers.sf2;
+    if(sf2sc){ (sf2sc.a||[]).forEach(n => addGoal(n, t2.key)); (sf2sc.b||[]).forEach(n => addGoal(n, t3.key)); }
+
+    if(sf1w && sf1w !== 'draw' && sf2w && sf2w !== 'draw'){
+      const finalSc = bracketScorers.final;
+      if(finalSc){ (finalSc.a||[]).forEach(n => addGoal(n, sf1w)); (finalSc.b||[]).forEach(n => addGoal(n, sf2w)); }
+    }
+  }
+
+  return Object.values(tally).sort((a, b) => b.goals - a.goals || a.name.localeCompare(b.name));
+}
+
+function renderArtilharia(){
+  const wrap = document.getElementById('artilhariaWrap');
+  const list = collectArtilheiros();
+
+  if(list.length === 0){
+    wrap.innerHTML = `<div class="empty-state">Nenhum gol registrado ainda. Preencha os placares e informe os artilheiros nos jogos para ver o ranking aqui.</div>`;
+    return;
+  }
+
+  const rows = list.map((p, idx) => `
+    <tr>
+      <td><span class="pos-badge ${idx===0?'top4':''}">${idx+1}º</span></td>
+      <td class="team-cell">${jerseySpan(p.team)}${p.name}</td>
+      <td><strong>${p.goals}</strong></td>
+    </tr>`).join('');
+
+  wrap.innerHTML = `
+    <table class="standings">
+      <tr><th>Pos.</th><th>Jogador</th><th>Gols</th></tr>
+      ${rows}
+    </table>`;
+}
+
+function renderBracket(){
+  const standings = computeStandings();
+  const complete = allRoundsComplete();
+  const semisWrap = document.getElementById('semisWrap');
+  const finalWrap = document.getElementById('finalWrap');
+  const banner = document.getElementById('championBanner');
+
+  if(!complete){
+    semisWrap.innerHTML = `
+      <div class="bracket-match">
+        <div class="bracket-slot"><span class="placeholder-name">1º Colocado</span></div>
+        <div class="bracket-divider"></div>
+        <div class="bracket-slot"><span class="placeholder-name">4º Colocado</span></div>
+      </div>
+      <div class="bracket-match">
+        <div class="bracket-slot"><span class="placeholder-name">2º Colocado</span></div>
+        <div class="bracket-divider"></div>
+        <div class="bracket-slot"><span class="placeholder-name">3º Colocado</span></div>
+      </div>`;
+    finalWrap.innerHTML = `
+      <div class="bracket-match">
+        <div class="bracket-slot"><span class="placeholder-name">Vencedor SF1</span></div>
+        <div class="bracket-divider"></div>
+        <div class="bracket-slot"><span class="placeholder-name">Vencedor SF2</span></div>
+      </div>`;
+    banner.innerHTML = `<div class="champion-banner"><div class="waiting">Complete todas as 5 rodadas da fase classificatória para liberar a fase final.</div></div>`;
+    return;
+  }
+
+  const [t1,t2,t3,t4] = standings;
+
+  function slotInput(id, side, val){
+    return `<input type="number" min="0" data-bracket="${id}" data-side="${side}" value="${val ?? ''}" placeholder="-">`;
+  }
+
+  function bracketScorersRow(id, sideA, sideB, countA, countB){
+    if((!countA || countA<=0) && (!countB || countB<=0)) return '';
+    const namesA = bracketScorers[id].a || [];
+    const namesB = bracketScorers[id].b || [];
+    return `<div class="scorers-row">
+      ${scorersHtml('bracket-'+id, 'a', countA, namesA, false)}
+      ${scorersHtml('bracket-'+id, 'b', countB, namesB, true)}
+    </div>`;
+  }
+
+  const sf1DecidedGoals = bracketScorersRow('sf1', t1.key, t4.key, semis.sf1.a, semis.sf1.b);
+  const sf2DecidedGoals = bracketScorersRow('sf2', t2.key, t3.key, semis.sf2.a, semis.sf2.b);
+
+  semisWrap.innerHTML = `
+    <div class="bracket-match" data-match="sf1">
+      <div class="bracket-slot"><span class="name">${jerseySpan(t1.key)}${TEAMS[t1.key].name.toUpperCase()}</span>${slotInput('sf1','a',semis.sf1.a)}</div>
+      <div class="bracket-divider"></div>
+      <div class="bracket-slot"><span class="name">${jerseySpan(t4.key)}${TEAMS[t4.key].name.toUpperCase()}</span>${slotInput('sf1','b',semis.sf1.b)}</div>
+      ${sf1DecidedGoals}
+    </div>
+    <div class="bracket-match" data-match="sf2">
+      <div class="bracket-slot"><span class="name">${jerseySpan(t2.key)}${TEAMS[t2.key].name.toUpperCase()}</span>${slotInput('sf2','a',semis.sf2.a)}</div>
+      <div class="bracket-divider"></div>
+      <div class="bracket-slot"><span class="name">${jerseySpan(t3.key)}${TEAMS[t3.key].name.toUpperCase()}</span>${slotInput('sf2','b',semis.sf2.b)}</div>
+      ${sf2DecidedGoals}
+    </div>`;
+
+  const sf1Winner = winnerOf(t1.key, t4.key, semis.sf1);
+  const sf2Winner = winnerOf(t2.key, t3.key, semis.sf2);
+
+  const sf1Label = sf1Winner === 'draw' ? '<span class="placeholder-name">Empate — defina um vencedor</span>' : sf1Winner ? `${jerseySpan(sf1Winner)}${TEAMS[sf1Winner].name.toUpperCase()}` : '<span class="placeholder-name">Vencedor SF1</span>';
+  const sf2Label = sf2Winner === 'draw' ? '<span class="placeholder-name">Empate — defina um vencedor</span>' : sf2Winner ? `${jerseySpan(sf2Winner)}${TEAMS[sf2Winner].name.toUpperCase()}` : '<span class="placeholder-name">Vencedor SF2</span>';
+
+  const canPlayFinal = sf1Winner && sf1Winner !== 'draw' && sf2Winner && sf2Winner !== 'draw';
+  const finalGoalsRow = canPlayFinal ? bracketScorersRow('final', sf1Winner, sf2Winner, finalScore.a, finalScore.b) : '';
+
+  finalWrap.innerHTML = `
+    <div class="bracket-match" data-match="final">
+      <div class="bracket-slot"><span class="name">${sf1Label}</span>${canPlayFinal ? slotInput('final','a',finalScore.a) : ''}</div>
+      <div class="bracket-divider"></div>
+      <div class="bracket-slot"><span class="name">${sf2Label}</span>${canPlayFinal ? slotInput('final','b',finalScore.b) : ''}</div>
+      ${finalGoalsRow}
+    </div>`;
+
+  let champion = null;
+  if(canPlayFinal){
+    const fw = winnerOf(sf1Winner, sf2Winner, finalScore);
+    if(fw && fw !== 'draw') champion = fw;
+    else if(fw === 'draw'){
+      banner.innerHTML = `<div class="champion-banner"><div class="waiting">Empate na final — ajuste o placar para definir o campeão.</div></div>`;
+    }
+  }
+
+  if(champion){
+    banner.innerHTML = `
+      <div class="champion-banner">
+        <div class="trophy">🏆</div>
+        <div class="name">${TEAMS[champion].name} é o Campeão!</div>
+      </div>`;
+  } else if(!canPlayFinal && (!sf1Winner || !sf2Winner)){
+    banner.innerHTML = `<div class="champion-banner"><div class="waiting">Preencha os placares das semifinais para liberar a final.</div></div>`;
+  } else if(!champion && canPlayFinal){
+    if(!banner.innerHTML.includes('Empate')){
+      banner.innerHTML = `<div class="champion-banner"><div class="waiting">Aguardando o resultado da final.</div></div>`;
+    }
+  }
+
+  semisWrap.querySelectorAll('input[data-bracket]').forEach(inp => inp.addEventListener('input', onBracketInput));
+  finalWrap.querySelectorAll('input[data-bracket]').forEach(inp => inp.addEventListener('input', onBracketInput));
+  semisWrap.querySelectorAll('.scorer-input').forEach(inp => inp.addEventListener('input', onBracketScorerInput));
+  finalWrap.querySelectorAll('.scorer-input').forEach(inp => inp.addEventListener('input', onBracketScorerInput));
+}
+
+function onBracketInput(e){
+  const id = e.target.dataset.bracket;
+  const side = e.target.dataset.side;
+  const val = e.target.value === '' ? null : Math.max(0, parseInt(e.target.value) || 0);
+  if(id === 'sf1') semis.sf1[side] = val;
+  else if(id === 'sf2') semis.sf2[side] = val;
+  else if(id === 'final') finalScore[side] = val;
+
+  if(!bracketScorers[id]) bracketScorers[id] = { a:[], b:[] };
+  bracketScorers[id][side] = resizeArray(bracketScorers[id][side], val || 0);
+
+  save();
+  renderBracket();
+  renderArtilharia();
+}
+
+function onBracketScorerInput(e){
+  const key = e.target.dataset.scorerKey; // "bracket-sf1" etc
+  const id = key.replace('bracket-', '');
+  const side = e.target.dataset.side;
+  const idx = parseInt(e.target.dataset.index);
+  if(!bracketScorers[id]) bracketScorers[id] = { a:[], b:[] };
+  if(!bracketScorers[id][side]) bracketScorers[id][side] = [];
+  bracketScorers[id][side][idx] = e.target.value;
+  save();
+  renderArtilharia();
+}
+
+function setupTabs(){
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+}
+
+function save(){
+  const ind = document.getElementById('saveIndicator');
+  try{
+    const data = JSON.stringify({ scores, scorers, semis, finalScore, bracketScorers });
+    localStorage.setItem(STORAGE_KEY, data);
+    ind.textContent = 'Salvo';
+    setTimeout(() => { ind.textContent = ''; }, 1200);
+  }catch(err){
+    console.error('Erro ao salvar:', err);
+    ind.textContent = 'Não foi possível salvar neste navegador';
+  }
+}
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const data = JSON.parse(raw);
+      scores = data.scores || {};
+      scorers = data.scorers || {};
+      semis = data.semis || { sf1:{a:null,b:null}, sf2:{a:null,b:null} };
+      finalScore = data.finalScore || { a:null, b:null };
+      bracketScorers = data.bracketScorers || { sf1:{a:[],b:[]}, sf2:{a:[],b:[]}, final:{a:[],b:[]} };
+    }
+  }catch(err){
+    console.log('Nenhum dado salvo encontrado ainda.');
+  }
+}
+
+function resetAll(){
+  scores = {};
+  scorers = {};
+  semis = { sf1:{a:null,b:null}, sf2:{a:null,b:null} };
+  finalScore = { a:null, b:null };
+  bracketScorers = { sf1:{a:[],b:[]}, sf2:{a:[],b:[]}, final:{a:[],b:[]} };
+  save();
+  renderRounds();
+  renderStandings();
+  renderArtilharia();
+  renderBracket();
+}
+
+function init(){
+  renderTeamsStrip();
+  setupTabs();
+  load();
+  renderRounds();
+  renderStandings();
+  renderArtilharia();
+  renderBracket();
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if(confirm('Tem certeza que deseja zerar todos os placares e artilheiros do campeonato?')){
+      resetAll();
+    }
+  });
+}
+
+init();
+</script>
+
+</body>
+</html>
